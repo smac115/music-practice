@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Idol Era Japanese</title>
+<meta name="claude:search" content="A small Japanese practice game with an idol theme. Build sentences, answer word quizzes and listen to phrases at around N5 to N4 level, earning fans as you go.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<style>
+:root{--bg:#f8efff;--bg2:#ffe9f4;--card:#fff;--ink:#3b2150;--mut:#75608c;--pink:#c2347f;--lav:#7a4fd0;--soft:#f3e6ff;--ok:#177a4b;--no:#b3261e;--line:#e8d3f5}
+@media(prefers-color-scheme:dark){:root{--bg:#1d1230;--bg2:#2c1532;--card:#2a1c40;--ink:#f8edff;--mut:#c4aedb;--pink:#ff8cc3;--lav:#b99bff;--soft:#382552;--ok:#74dcac;--no:#ff9d95;--line:#4b356b}}
+body{margin:0;min-height:100vh;background:linear-gradient(160deg,var(--bg2),var(--bg) 60%);color:var(--ink);font:500 16px/1.5 "M PLUS Rounded 1c",system-ui,sans-serif;padding:16px}
+main{max-width:460px;margin:auto}h1{font-size:1.7rem;font-weight:800;margin:0}p{margin:.4em 0}
+button{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:999px;padding:10px 16px;cursor:pointer;box-shadow:0 3px 0 var(--line)}
+button:active{transform:translateY(3px);box-shadow:none}
+button[aria-pressed=true],.go{background:var(--pink);border-color:var(--pink);color:var(--card);box-shadow:0 3px 0 var(--lav)}
+.hero{background:var(--card);border:2px solid var(--line);border-radius:28px;padding:18px;margin-bottom:14px}
+.stats{display:flex;justify-content:space-between;margin-top:8px}
+.bar{height:14px;background:var(--soft);border-radius:99px;overflow:hidden}
+#fill{height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--lav));transition:width .4s}
+#tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+#tabs button{border-radius:20px;text-align:left;padding:12px 14px;font-weight:800}
+#tabs span{display:block;font-size:1.5rem}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.card{background:var(--card);border:2px solid var(--line);border-radius:28px;padding:20px}
+.slot{min-height:56px;background:var(--soft);border-radius:18px;padding:8px}
+.big{font-size:2rem;font-weight:800;text-align:center;color:var(--lav)}.mut{color:var(--mut);font-size:.9rem}
+/* soft answer buttons */
+button{position:relative;box-shadow:none;border-width:1.5px;border-radius:14px}
+button[aria-pressed=true]{background:var(--soft);border-color:var(--lav);color:var(--ink);box-shadow:none}
+.go{background:var(--lav);border-color:var(--lav);color:var(--card);box-shadow:none}
+button:active{transform:scale(.97);box-shadow:none}
+/* ticket-stub mode buttons */
+#tabs button{height:64px;display:flex;align-items:center;border:0;border-radius:14px;padding:10px 18px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line);-webkit-mask:radial-gradient(circle 7px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 7px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 7px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 7px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat}
+#tabs button::after{display:none}
+#tabs span{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:1.6rem;font-weight:500;color:var(--lav);opacity:.45}
+#tabs button[aria-pressed=true]{background:var(--soft);color:var(--ink);box-shadow:inset 0 0 0 2px var(--lav)}
+#tabs button[aria-pressed=true] span{opacity:1}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:-5px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main>
+<header class="hero"><h1>✨ Idol Era 🎀</h1><p class="mut">Your Japanese debut starts here</p>
+<div class="stats"><b id="rank"></b><span>💖 <b id="fans">0</b> fans</span></div>
+<div class="bar"><div id="fill"></div></div><p class="mut" id="goal"></p></header>
+<div id="tabs"><button data-m="build"><span aria-hidden="true" lang="ja">文</span>Build</button><button data-m="quiz"><span aria-hidden="true" lang="ja">語</span>Words</button><button data-m="listen"><span aria-hidden="true" lang="ja">聴</span>Listen</button><button data-m="songs"><span aria-hidden="true" lang="ja">歌</span>Song Mission</button></div>
+<div class="card" id="game"></div>
+</main>
+<script>
+const S=[["I love this song.",["この","曲が","大好き","です"],"このきょくがだいすきです"],
+["I'm going to a concert tomorrow.",["明日","ライブに","行きます"],"あしたライブにいきます"],
+["Who is your favorite member?",["推しは","誰","ですか"],"おしはだれですか"],
+["I want to go to Japan.",["日本に","行き","たいです"],"にほんにいきたいです"],
+["I practice dance every day.",["毎日","ダンスを","練習して","います"],"まいにちダンスをれんしゅうしています"],
+["Her voice is pretty.",["彼女の","声は","きれい","です"],"かのじょのこえはきれいです"],
+["I watched a drama last night.",["昨日の夜、","ドラマを","見ました"],"きのうのよる、ドラマをみました"],
+["I can read a little Japanese.",["日本語が","少し","読めます"],"にほんごがすこしよめます"]];
+const W=[["歌","うた","song"],["声","こえ","voice"],["推し","おし","your favorite member"],["舞台","ぶたい","stage"],["衣装","いしょう","costume"],["歌詞","かし","lyrics"],["練習","れんしゅう","practice"],["夢","ゆめ","dream"],["応援","おうえん","cheering on, support"],["新曲","しんきょく","new song"],["笑顔","えがお","smiling face"],["楽しみ","たのしみ","something to look forward to"]];
+const $=i=>document.getElementById(i),g=$("game");let fans=0,mode="build";
+try{fans=+localStorage.getItem("idolFans")||0}catch(e){}
+const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const pick=a=>a[Math.random()*a.length|0];
+function score(n){fans+=n;try{localStorage.setItem("idolFans",fans)}catch(e){}show()}
+function show(){const R=[[0,"Trainee"],[50,"Debut"],[150,"Center"],[300,"Dome tour"]];let i=R.length-1;while(i&&fans<R[i][0])i--;const n=R[i+1];
+$("fans").textContent=fans;$("rank").textContent=R[i][1];$("fill").style.width=(n?(fans-R[i][0])/(n[0]-R[i][0])*100:100)+"%";$("goal").textContent=n?(n[0]-fans)+" fans until "+n[1]:"Top rank reached!"}
+function el(t,txt,c){const e=document.createElement(t);e.textContent=txt||"";if(c)e.className=c;g.append(e);return e}
+function say(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="ja-JP";u.rate=.85;speechSynthesis.speak(u)}
+function btn(box,t,f,c){const b=document.createElement("button");b.textContent=t.replace("🔊 ","");if(c)b.className=c;b.onclick=f;box.append(b);return b}
+function next(){btn(el("div","","row"),"Next →",play,"go")}
+let song=null,card=[],hits=new Set(),won=false;
+const B=[["君","きみ","you"],["僕","ぼく","I, me"],["夢","ゆめ","dream"],["愛","あい","love"],["心","こころ","heart"],["空","そら","sky"],["今","いま","now"],["未来","みらい","future"],["世界","せかい","world"],["涙","なみだ","tears"],["笑顔","えがお","smile"],["夜","よる","night"],["光","ひかり","light"],["好き","すき","like, love"],["明日","あした","tomorrow"]];
+function trackId(t){const m=t.trim().match(/^(?:https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?track\/|spotify:track:)([A-Za-z0-9]{22})(?:[?#\/].*)?$/);return m&&m[1]}
+function start(id){song=id;card=mix(B).slice(0,9);hits=new Set();won=false;try{localStorage.setItem("idolSong",id)}catch(e){}play()}
+function songs(){
+ if(song){const f=el("iframe");f.src="https://open.spotify.com/embed/track/"+song;f.title="Spotify player";f.style.cssText="width:100%;height:152px;border:0;border-radius:14px";f.allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
+  el("p","Press play, then tap each word you hear. Get 3 in a row for a bingo. Not every song has these words.","mut");
+  const box=el("div");box.style.cssText="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0";const msg=el("p",won?"Bingo! +25 fans":"");msg.style.color="var(--ok)";
+  card.forEach(([w,r,m],i)=>{const b=btn(box,"",()=>{hits.has(i)?hits.delete(i):hits.add(i);b.setAttribute("aria-pressed",hits.has(i));
+    const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    if(!won&&L.some(l=>l.every(x=>hits.has(x)))){won=true;score(25);msg.textContent="Bingo! +25 fans"}});
+   b.style.padding="8px 4px";b.setAttribute("aria-pressed",hits.has(i));[w,r,m].forEach((t,k)=>{const d=document.createElement("div");d.textContent=t;d.style.fontSize=k?".75rem":"1.3rem";b.append(d)})});
+  btn(el("div","","row"),"← Pick another song",()=>{song=null;play()});return}
+ el("p","Paste a Spotify song link to play bingo with it.");el("p","In Spotify: Share, then Copy link.","mut");
+ const f=el("form","","row"),inp=document.createElement("input");inp.id="q";inp.placeholder="https://open.spotify.com/track/…";inp.setAttribute("aria-label","Spotify song link");inp.style.cssText="flex:1;min-width:0;font:inherit;padding:10px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink)";
+ const go=document.createElement("button");go.textContent="Play";go.className="go";f.append(inp,go);const msg=el("p");msg.style.color="var(--no)";
+ f.onsubmit=e=>{e.preventDefault();const id=trackId(inp.value);id?start(id):msg.textContent="That doesn't look like a song link. It should contain /track/."};
+ let last;try{last=localStorage.getItem("idolSong")}catch(e){}
+ if(last&&/^[A-Za-z0-9]{22}$/.test(last))btn(el("div","","row"),"Play last song again",()=>start(last))}
+function play(){g.textContent="";document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m==mode));
+if(mode=="songs"){document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m==mode));songs()}
+else if(mode=="build"){const [en,parts,kana]=pick(S);el("p",en);el("p","Tap the pieces in order. Tap one again to take it back.","mut");
+ const slot=el("div","","row slot"),bank=el("div","","row"),msg=el("p");let done=false;
+ mix(parts).forEach(p=>{const b=btn(bank,p,()=>{if(done)return;(b.parentNode==bank?slot:bank).append(b);
+  if(!bank.children.length){const ok=[...slot.children].map(x=>x.textContent).join("")==parts.join("");
+   msg.textContent=ok?"Correct! "+kana:"Not yet. Tap a piece to move it back.";msg.style.color=ok?"var(--ok)":"var(--no)";
+   if(ok){done=true;score(10);btn(el("div","","row"),"🔊 Hear it",()=>say(parts.join("")));next()}}else msg.textContent=""})})}
+else{const [w,r,m]=pick(W),listen=mode=="listen";
+ if(listen){el("p","What did you hear?");btn(el("div","","row"),"🔊 Play",()=>say(r));el("p","No sound? Your device may lack a Japanese voice; try Words.","mut")}
+ else{el("p",w,"big");el("p","What does it mean?","mut")}
+ const box=el("div","","row"),msg=el("p");let done=false;
+ mix([m,...mix(W.filter(x=>x[2]!=m)).slice(0,3).map(x=>x[2])]).forEach(o=>btn(box,o,()=>{if(done)return;done=true;const ok=o==m;
+  msg.textContent=(ok?"Correct! ":"It was “"+m+"”. ")+w+" ("+r+")";msg.style.color=ok?"var(--ok)":"var(--no)";if(ok)score(5);next()}))}}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{mode=b.dataset.m;play()});
+show();play();
+</script></body></html>
